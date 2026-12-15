@@ -1,17 +1,15 @@
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncAttrs, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-DB_URL = "sqlite+"
 
-engine: AsyncEngine = create_async_engine(url=DB_URL)
+DB_URL = "sqlite+aiosqlite:///my_project.db"
+engine = create_async_engine(DB_URL)
+session = async_sessionmaker(engine, expire_on_commit=False)
 
-session: async_sessionmaker[AsyncSession] = async_sessionmaker[AsyncSession(engine)]
 
-class Base(DeclarativeBase): ...
-    
-from my_project.models import User
+class Base(AsyncAttrs, DeclarativeBase): ...
 
-async def init_db() -> None:
+
+async def init_db():
     async with engine.begin() as conn:
-        conn.run_sync(fn=Base.metadata.create_all)
-    
+        await conn.run_sync(Base.metadata.create_all)
